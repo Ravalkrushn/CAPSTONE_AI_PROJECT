@@ -12,6 +12,10 @@ import AdminDashboard from './pages/dashboard/AdminDashboard.jsx'
 import CityOpsDashboard from './pages/dashboard/CityOpsDashboard.jsx'
 import DeptOfficerDashboard from './pages/dashboard/DeptOfficerDashboard.jsx'
 import DeptOfficerComplaints from './pages/complaints/DeptOfficerComplaints.jsx'
+import DeptOfficerTasks from './pages/department-officer/DeptOfficerTasks.jsx'
+import DeptOfficerAlerts from './pages/department-officer/DeptOfficerAlerts.jsx'
+import DeptOfficerProgress from './pages/department-officer/DeptOfficerProgress.jsx'
+import DeptOfficerReports from './pages/department-officer/DeptOfficerReports.jsx'
 import AllUsers from './pages/users/AllUsers.jsx'
 import AddUser from './pages/users/AddUser.jsx'
 import RolesPermissions from './pages/users/RolesPermissions.jsx'
@@ -68,20 +72,9 @@ import CitizenNotifications from './pages/citizen/CitizenNotifications.jsx'
 import CitizenAlerts from './pages/citizen/CitizenAlerts.jsx'
 import CitizenProfile from './pages/citizen/CitizenProfile.jsx'
 import CitizenSettings from './pages/citizen/CitizenSettings.jsx'
+import AnalystDashboard from './pages/analyst/AnalystDashboard.jsx'
 
 import { useAuth } from './context/AuthContext.jsx'
-
-function PlaceholderPage({ title }) {
-  return (
-    <div className="dashboard-panel p-8 text-center flex flex-col items-center justify-center min-h-[50vh]">
-      <div className="mb-4 text-accent-primary opacity-50">
-        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-      </div>
-      <h2 className="text-2xl font-bold mb-2">{title}</h2>
-      <p className="text-muted">This module is currently under development.</p>
-    </div>
-  )
-}
 
 function RoleBasedRedirect() {
   const { user } = useAuth();
@@ -89,6 +82,7 @@ function RoleBasedRedirect() {
   if (user.role === 'CITIZEN') return <Navigate to="/citizen/dashboard" replace />;
   if (user.role === 'DEPT_OFFICER') return <Navigate to="/department-officer/dashboard" replace />;
   if (user.role === 'CITY_OFFICER') return <Navigate to="/city-ops/dashboard" replace />;
+  if (user.role === 'DATA_ANALYST') return <Navigate to="/analyst/dashboard" replace />;
   return <Navigate to="/admin/dashboard" replace />;
 }
 
@@ -233,26 +227,27 @@ export default function App() {
             <Route path="complaints/in-progress" element={<DeptOfficerComplaints />} />
             <Route path="complaints/resolved" element={<DeptOfficerComplaints />} />
             
-            <Route path="tasks" element={<PlaceholderPage title="All Tasks" />} />
-            <Route path="tasks/assigned" element={<PlaceholderPage title="Assigned Tasks" />} />
-            <Route path="tasks/in-progress" element={<PlaceholderPage title="In Progress Tasks" />} />
-            <Route path="tasks/completed" element={<PlaceholderPage title="Completed Tasks" />} />
+            <Route path="tasks" element={<DeptOfficerTasks />} />
+            <Route path="tasks/assigned" element={<DeptOfficerTasks />} />
+            <Route path="tasks/in-progress" element={<DeptOfficerTasks />} />
+            <Route path="tasks/completed" element={<DeptOfficerTasks />} />
             
-            <Route path="alerts" element={<PlaceholderPage title="All Alerts" />} />
-            <Route path="alerts/high-priority" element={<PlaceholderPage title="High Priority Alerts" />} />
-            <Route path="alerts/action-required" element={<PlaceholderPage title="Action Required Alerts" />} />
-            <Route path="alerts/history" element={<PlaceholderPage title="Alert History" />} />
+            <Route path="alerts" element={<DeptOfficerAlerts />} />
+            <Route path="alerts/high-priority" element={<DeptOfficerAlerts />} />
+            <Route path="alerts/action-required" element={<DeptOfficerAlerts />} />
+            <Route path="alerts/history" element={<DeptOfficerAlerts />} />
             
-            <Route path="progress/tasks" element={<PlaceholderPage title="Task Progress" />} />
-            <Route path="progress/complaints" element={<PlaceholderPage title="Complaint Progress" />} />
-            <Route path="progress/resolution-tracking" element={<PlaceholderPage title="Resolution Tracking" />} />
+            <Route path="progress/tasks" element={<DeptOfficerProgress />} />
+            <Route path="progress/complaints" element={<DeptOfficerProgress />} />
+            <Route path="progress/resolution-tracking" element={<DeptOfficerProgress />} />
             
-            <Route path="reports/resolution-summary" element={<PlaceholderPage title="Resolution Summary" />} />
-            <Route path="reports/monthly" element={<PlaceholderPage title="Monthly Reports" />} />
-            <Route path="reports/export" element={<PlaceholderPage title="Export Reports" />} />
+            <Route path="reports/resolution-summary" element={<DeptOfficerReports />} />
+            <Route path="reports/monthly" element={<DeptOfficerReports />} />
+            <Route path="reports/export" element={<DeptOfficerReports />} />
             
-            <Route path="profile" element={<PlaceholderPage title="My Profile" />} />
-            <Route path="settings" element={<PlaceholderPage title="My Settings" />} />
+            <Route path="profile" element={<CityOpsProfile />} />
+            <Route path="settings" element={<MySettings />} />
+            <Route path="profile/settings" element={<MySettings />} />
           </Route>
           </Route>
 
@@ -273,6 +268,18 @@ export default function App() {
             <Route path="profile" element={<CitizenProfile />} />
             <Route path="settings" element={<CitizenSettings />} />
           </Route>
+          </Route>
+
+          {/* Data Analyst Routes */}
+          <Route element={<RoleGuard allowedRoles={['DATA_ANALYST', 'SUPER_ADMIN']} />}>
+            <Route path="/analyst" element={<AdminLayout />}>
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="dashboard" element={<AnalystDashboard />} />
+              <Route path="models" element={<ModelPerformance />} />
+              <Route path="history" element={<PredictionHistory />} />
+              <Route path="zones" element={<RiskMap />} />
+              <Route path="data/quality" element={<DataQuality />} />
+            </Route>
           </Route>
           </Route>
           

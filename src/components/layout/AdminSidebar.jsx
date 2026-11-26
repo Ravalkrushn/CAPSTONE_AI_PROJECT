@@ -337,6 +337,35 @@ const citizenMenuItems = [
   }
 ];
 
+const analystMenuItems = [
+  {
+    title: 'Main',
+    items: [
+      { name: 'Analyst Hub', path: '/analyst/dashboard', icon: LayoutDashboard }
+    ]
+  },
+  {
+    title: 'Predictive Models',
+    items: [
+      { name: 'Model Performance', path: '/analyst/models', icon: BrainCircuit },
+      { name: 'Prediction History', path: '/analyst/history', icon: Activity }
+    ]
+  },
+  {
+    title: 'Spatial & Datasets',
+    items: [
+      { name: 'Zone Risk Analysis', path: '/analyst/zones', icon: MapPin },
+      { name: 'Data Quality & Logs', path: '/analyst/data/quality', icon: Database }
+    ]
+  },
+  {
+    title: '',
+    items: [
+      { name: 'Logout', icon: LogOut, action: 'logout' }
+    ]
+  }
+];
+
 const SidebarItem = ({ item, isCollapsed }) => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
@@ -477,11 +506,13 @@ export default function AdminSidebar({ isCollapsed }) {
   if (user?.role === 'CITY_OFFICER') currentMenuItems = cityOfficerMenuItems;
   else if (user?.role === 'DEPT_OFFICER') currentMenuItems = deptOfficerMenuItems;
   else if (user?.role === 'CITIZEN') currentMenuItems = citizenMenuItems;
+  else if (user?.role === 'DATA_ANALYST') currentMenuItems = analystMenuItems;
 
   let dashboardPath = '/admin/dashboard';
   if (user?.role === 'CITY_OFFICER') dashboardPath = '/city-ops/dashboard';
   else if (user?.role === 'DEPT_OFFICER') dashboardPath = '/department-officer/dashboard';
   else if (user?.role === 'CITIZEN') dashboardPath = '/citizen/dashboard';
+  else if (user?.role === 'DATA_ANALYST') dashboardPath = '/analyst/dashboard';
 
   return (
     <aside className={`admin-sidebar ${isCollapsed ? 'collapsed' : ''}`}>

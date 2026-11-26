@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint src",
+    "preview": "vite preview",
+    "test": "node --test backend/tests/*.test.js src/__tests__/*.test.js",
+    "test:backend": "node --test backend/tests/*.test.js",
+    "test:frontend": "node --test src/__tests__/*.test.js"
   },
   "dependencies": {
     "axios": "^1.20.0",
