@@ -7,16 +7,22 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Dependency directories
+node_modules/
+**/node_modules/
+
+# Production build outputs
+dist/
+dist-ssr/
+backend/dist/
 *.local
 
-# Editor directories and files
+# Editor & OS files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
@@ -29,14 +35,56 @@ chatgpt_promt.txt
 *.prompt.txt
 prompt*.txt
 
-# Environment variables
+# Environment variables & Sensitive Credentials
 .env
 .env.*
 !.env.example
 backend/.env
 backend/.env.*
 !backend/.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.cert
+*.crt
+id_rsa*
+secrets/
 
-# Backend specific
-backend/node_modules/
-backend/dist/
+# Python & Machine Learning artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.joblib
+*.pkl
+
+# Uploads & temporary media files
+uploads/
+**/uploads/
+tmp/
+temp/
