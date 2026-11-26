@@ -1,14 +1,19 @@
 import { Complaint } from '../models/complaintModel.js';
 import { User } from '../models/userModel.js';
 import { Notification } from '../models/notificationModel.js';
+import { createUserNotification, broadcastRoleNotification } from '../services/notificationService.js';
 
 export const createComplaint = async (req, res, next) => {
   try {
     const { title, category, description, city, zone, location, coordinates, priority } = req.body;
+    const photo_url = req.body.photo_url || req.body.image || req.body.photo || null;
     
     if (!title || !category || !description || !location) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
+
+    const pMap = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
+    const safePriority = priority ? (pMap[String(priority).trim().toLowerCase()] || 'Medium') : 'Medium';
 
     const complaint = await Complaint.create({
       user: req.user._id,
@@ -19,7 +24,8 @@ export const createComplaint = async (req, res, next) => {
       zone: zone || req.user.area || 'Central Zone',
       location: location.trim(),
       coordinates: coordinates || {},
-      priority: priority || 'Medium',
+      priority: safePriority,
+      photo_url: photo_url ? String(photo_url).trim() : null,
       updates: [{
         text: 'Complaint submitted by citizen.',
         author: req.user.full_name || 'Citizen',
@@ -27,6 +33,19 @@ export const createComplaint = async (req, res, next) => {
         date: new Date()
       }]
     });
+
+    // Real-time notification: alert city operations officers of new arrival
+    try {
+      await broadcastRoleNotification('CITY_OFFICER', {
+        title: `New Civic Complaint: ${complaint.complaint_id}`,
+        message: `New ${complaint.priority} priority complaint "${complaint.title}" reported in ${complaint.zone || complaint.city}.`,
+        type: 'COMPLAINT_NEW',
+        related_complaint_id: complaint.complaint_id,
+        link: '/city-ops/complaints'
+      });
+    } catch (notifErr) {
+      console.warn('Failed to broadcast new complaint notification:', notifErr.message);
+    }
 
     res.status(201).json({ success: true, complaint });
   } catch (error) {
@@ -193,13 +212,21 @@ export const updateComplaintStatus = async (req, res, next) => {
 
     await complaint.save();
 
-    await Notification.create({
-      user: complaint.user,
-      title: `Complaint Status Updated: ${complaint.complaint_id}`,
-      message: `Your complaint "${complaint.title}" status has been updated to "${status}". Note: ${note || 'No additional notes'}`,
-      type: status === 'Resolved' ? 'SUCCESS' : 'INFO',
-      is_read: false
-    });
+    // Real-time notification: notify citizen of status update
+    try {
+      const citizenId = complaint.user?._id || complaint.user;
+      if (citizenId) {
+        await createUserNotification(citizenId, {
+          title: `Complaint Status Updated: ${complaint.complaint_id}`,
+          message: `Your complaint "${complaint.title}" status has been updated to "${status}". Note: ${note || 'No additional notes'}`,
+          type: status === 'Resolved' ? 'SUCCESS' : 'INFO',
+          related_complaint_id: complaint.complaint_id,
+          link: `/citizen/complaints/${complaint.complaint_id}`
+        });
+      }
+    } catch (notifErr) {
+      console.warn('Failed to send status update notification:', notifErr.message);
+    }
 
     const populatedComplaint = await Complaint.findById(complaint._id)
       .populate('user', 'full_name email mobile')
@@ -257,22 +284,48 @@ export const assignComplaint = async (req, res, next) => {
 
     await complaint.save();
 
-    await Notification.create({
-      user: complaint.user,
-      title: `Department Assigned: ${complaint.complaint_id}`,
-      message: `Your complaint "${complaint.title}" has been assigned to "${deptName}".`,
-      type: 'INFO',
-      is_read: false
-    });
+    // 1. Real-time notification: notify citizen of department assignment
+    try {
+      const citizenId = complaint.user?._id || complaint.user;
+      if (citizenId) {
+        await createUserNotification(citizenId, {
+          title: `Department Assigned: ${complaint.complaint_id}`,
+          message: `Your complaint "${complaint.title}" has been assigned to "${deptName}".`,
+          type: 'INFO',
+          related_complaint_id: complaint.complaint_id,
+          link: `/citizen/complaints/${complaint.complaint_id}`
+        });
+      }
+    } catch (notifErr) {
+      console.warn('Failed to notify citizen on assignment:', notifErr.message);
+    }
 
-    if (assignedOfficer) {
-      await Notification.create({
-        user: assignedOfficer._id,
-        title: `New Complaint Assignment: ${complaint.complaint_id}`,
-        message: `You have been assigned to handle complaint "${complaint.title}". Priority: ${complaint.priority}`,
-        type: 'WARNING',
-        is_read: false
+    // 2. Real-time notification: broadcast to Department Officers for this department
+    try {
+      await broadcastRoleNotification('DEPT_OFFICER', {
+        title: `Complaint Assigned to ${deptName}: ${complaint.complaint_id}`,
+        message: `Complaint "${complaint.title}" has been routed to ${deptName}. Priority: ${complaint.priority}`,
+        type: 'COMPLAINT_ASSIGNED',
+        related_complaint_id: complaint.complaint_id,
+        link: '/department-officer/complaints'
       });
+    } catch (notifErr) {
+      console.warn('Failed to broadcast department assignment notification:', notifErr.message);
+    }
+
+    // 3. Real-time notification: directly notify specific assigned officer if designated
+    if (assignedOfficer) {
+      try {
+        await createUserNotification(assignedOfficer._id, {
+          title: `New Complaint Assignment: ${complaint.complaint_id}`,
+          message: `You have been assigned to handle complaint "${complaint.title}". Priority: ${complaint.priority}`,
+          type: 'WARNING',
+          related_complaint_id: complaint.complaint_id,
+          link: '/department-officer/tasks'
+        });
+      } catch (notifErr) {
+        console.warn('Failed to notify assigned officer:', notifErr.message);
+      }
     }
 
     const populatedComplaint = await Complaint.findById(complaint._id)
@@ -313,6 +366,22 @@ export const addComplaintRemark = async (req, res, next) => {
     });
 
     await complaint.save();
+
+    // Real-time notification: notify citizen when an officer/admin adds a remark
+    try {
+      const citizenId = complaint.user?._id || complaint.user;
+      if (citizenId) {
+        await createUserNotification(citizenId, {
+          title: `New Remark on Complaint: ${complaint.complaint_id}`,
+          message: `An update was posted by ${req.user.full_name}: "${remark.trim()}"`,
+          type: 'INFO',
+          related_complaint_id: complaint.complaint_id,
+          link: `/citizen/complaints/${complaint.complaint_id}`
+        });
+      }
+    } catch (notifErr) {
+      console.warn('Failed to notify citizen on remark:', notifErr.message);
+    }
 
     const populatedComplaint = await Complaint.findById(complaint._id)
       .populate('user', 'full_name email mobile')
