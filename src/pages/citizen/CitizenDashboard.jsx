@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MessageSquareWarning, Clock, RefreshCw, CheckCircle, AlertTriangle, ArrowRight, Activity, ClipboardList, BellRing, ChevronRight, PlusCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -10,22 +10,22 @@ export default function CitizenDashboard() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchComplaints();
-  }, []);
-
-  const fetchComplaints = async () => {
+  const fetchComplaints = useCallback(async () => {
     try {
       const res = await api.get('/complaints/my');
-      if (res.data.success) {
-        setComplaints(res.data.complaints);
+      if (res.data?.success) {
+        setComplaints(res.data.complaints || []);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load citizen complaints:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchComplaints();
+  }, [fetchComplaints]);
 
   const getStatusBadge = (status) => {
     switch(status) {

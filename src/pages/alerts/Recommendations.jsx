@@ -1,23 +1,86 @@
-import React, { useState } from 'react';
-import { RefreshCw, Search, Filter, Lightbulb, Clock, CheckCircle2, CheckSquare, ChevronRight, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { RefreshCw, Search, Filter, Lightbulb, Clock, CheckCircle2, ChevronRight, X, AlertTriangle, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-const mockRecs = [
-  { id: 'REC-2051', title: 'Deploy Sandbags at Zone 1', alertId: 'ALT-1001', category: 'Flood Response', zone: 'Downtown', priority: 'Critical', impact: 'Prevents $5M property damage', status: 'Approved', created: '15 mins ago' },
-  { id: 'REC-2052', title: 'Traffic Diversion to Route 1', alertId: 'ALT-1002', category: 'Traffic Management', zone: 'North Highway', priority: 'High', impact: 'Reduces gridlock by 40%', status: 'Implemented', created: '1 hour ago' },
-  { id: 'REC-2053', title: 'Substation Voltage Inspection', alertId: 'ALT-1003', category: 'Infrastructure', zone: 'Industrial Park', priority: 'Medium', impact: 'Prevents localized blackout', status: 'Pending Review', created: '3 hours ago' },
-  { id: 'REC-2054', title: 'Increase Patrol Frequency', alertId: 'ALT-1004', category: 'Public Safety', zone: 'University District', priority: 'Low', impact: 'Deters noise violations', status: 'Pending Review', created: '1 day ago' }
-];
+import alertService from '../../services/alertService';
+import predictionService from '../../services/predictionService';
 
 export default function Recommendations() {
+  const [recommendations, setRecommendations] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedRec, setSelectedRec] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchRecommendations = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [alertRes, predRes] = await Promise.allSettled([
+        alertService.getAllAlerts(),
+        predictionService.getPredictionHistory({ limit: 20 })
+      ]);
+
+      const items = [];
+      let counter = 1;
+
+      if (predRes.status === 'fulfilled') {
+        const rawPreds = predRes.value?.predictions || predRes.value?.data || (Array.isArray(predRes.value) ? predRes.value : []);
+        if (Array.isArray(rawPreds)) {
+          rawPreds.forEach(p => {
+            if (p.recommendation) {
+              items.push({
+                id: `REC-${2000 + counter++}`,
+                title: p.recommendation,
+                alertId: p.prediction_id || 'AI-INFERENCE',
+                category: p.prediction_type || 'Hydrological Risk',
+                zone: p.zone_name || 'Ahmedabad',
+                priority: p.risk_level === 'CRITICAL' ? 'Critical' : p.risk_level === 'HIGH' ? 'High' : 'Medium',
+                impact: `Mitigates inundation impact in ${p.zone_name || 'Zone'}`,
+                status: 'Approved',
+                created: p.created_at ? new Date(p.created_at).toLocaleTimeString() : 'Recent'
+              });
+            }
+          });
+        }
+      }
+
+      if (alertRes.status === 'fulfilled') {
+        const rawAlerts = alertRes.value?.data?.alerts || alertRes.value?.data?.data || (Array.isArray(alertRes.value?.data) ? alertRes.value.data : []);
+        if (Array.isArray(rawAlerts)) {
+          rawAlerts.forEach(a => {
+            if (a.instructions || a.description) {
+              items.push({
+                id: `REC-${2000 + counter++}`,
+                title: a.instructions || a.description,
+                alertId: a.id || a._id || 'CIVIC-ALERT',
+                category: a.category || 'Civic Operations',
+                zone: a.zone || 'Ahmedabad',
+                priority: a.priority || 'Medium',
+                impact: `Civic response for ${a.title}`,
+                status: a.status === 'Resolved' ? 'Implemented' : 'Pending Review',
+                created: a.published_at ? new Date(a.published_at).toLocaleTimeString() : 'Recent'
+              });
+            }
+          });
+        }
+      }
+
+      setRecommendations(items);
+    } catch (err) {
+      console.warn('Error fetching recommendations:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRecommendations();
+  }, [fetchRecommendations]);
 
   const getPriorityBadge = (priority) => {
-    switch(priority) {
-      case 'Critical': return 'badge danger';
-      case 'High': return 'badge warning'; 
-      case 'Medium': return 'badge primary';
-      case 'Low': return 'badge neutral';
+    switch((priority || '').toLowerCase()) {
+      case 'critical': return 'badge danger';
+      case 'high': return 'badge warning'; 
+      case 'medium': return 'badge primary';
+      case 'low': return 'badge neutral';
       default: return 'badge neutral';
     }
   };
@@ -32,6 +95,16 @@ export default function Recommendations() {
     }
   };
 
+  const criticalCount = recommendations.filter(r => r.priority?.toLowerCase() === 'critical').length;
+  const pendingCount = recommendations.filter(r => r.status === 'Pending Review').length;
+  const implementedCount = recommendations.filter(r => r.status === 'Implemented').length;
+
+  const filteredRecs = recommendations.filter(r => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return r.title.toLowerCase().includes(q) || r.zone.toLowerCase().includes(q) || r.category.toLowerCase().includes(q);
+  });
+
   return (
     <div>
       <div className="breadcrumb">
@@ -42,145 +115,110 @@ export default function Recommendations() {
 
       <div className="page-header">
         <div>
-          <h1 className="page-title">Recommendations</h1>
-          <p className="page-subtitle">Review AI-generated and operational response recommendations.</p>
+          <h1 className="page-title">AI Operational Recommendations</h1>
+          <p className="page-subtitle">Real-time mitigation recommendations synthesized from ML forecasts and civic sensor telemetry.</p>
         </div>
         <div className="navbar-actions">
-          <button className="btn btn-secondary"><RefreshCw size={16} /> Refresh</button>
+          <button className="btn btn-secondary" onClick={fetchRecommendations} disabled={loading}>
+            {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Refresh
+          </button>
         </div>
       </div>
 
       <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
         <div className="kpi-card" style={{ gridColumn: 'span 1' }}>
           <div className="kpi-card-header"><h3 className="kpi-title">Total Recommendations</h3><Lightbulb size={18} className="text-primary"/></div>
-          <div className="kpi-value">215</div>
+          <div className="kpi-value">{recommendations.length}</div>
+        </div>
+        <div className="kpi-card" style={{ gridColumn: 'span 1' }}>
+          <div className="kpi-card-header"><h3 className="kpi-title">Critical Priority</h3><AlertTriangle size={18} className="text-danger"/></div>
+          <div className="kpi-value text-danger">{criticalCount}</div>
         </div>
         <div className="kpi-card" style={{ gridColumn: 'span 1' }}>
           <div className="kpi-card-header"><h3 className="kpi-title">Pending Review</h3><Clock size={18} className="text-warning"/></div>
-          <div className="kpi-value">24</div>
+          <div className="kpi-value text-warning">{pendingCount}</div>
         </div>
         <div className="kpi-card" style={{ gridColumn: 'span 1' }}>
-          <div className="kpi-card-header"><h3 className="kpi-title">Approved</h3><CheckCircle2 size={18} className="text-primary"/></div>
-          <div className="kpi-value">12</div>
-        </div>
-        <div className="kpi-card" style={{ gridColumn: 'span 1' }}>
-          <div className="kpi-card-header"><h3 className="kpi-title">Implemented</h3><CheckSquare size={18} className="text-success"/></div>
-          <div className="kpi-value">179</div>
+          <div className="kpi-card-header"><h3 className="kpi-title">Implemented</h3><CheckCircle2 size={18} className="text-success"/></div>
+          <div className="kpi-value text-success">{implementedCount}</div>
         </div>
       </div>
 
       <div className="dashboard-panel">
-        <div className="panel-header">
-          <h3 className="panel-title">Recommendation Log</h3>
-          <div className="filter-bar" style={{ marginBottom: 0, padding: 0, border: 'none', background: 'transparent' }}>
-             <div className="navbar-search" style={{ width: '200px' }}>
-               <Search size={16} className="text-muted" />
-               <input type="text" placeholder="Search title or alert..." />
-             </div>
-             <select className="form-select"><option>Priority: All</option><option>Critical</option></select>
-             <select className="form-select"><option>Status: All</option><option>Pending Review</option></select>
-             <button className="btn btn-secondary" style={{ padding: '0.4rem 0.5rem' }}><Filter size={16}/></button>
+        <div className="panel-header flex justify-between items-center">
+          <h3 className="panel-title">Recommendations Feed</h3>
+          <div className="navbar-search" style={{ width: '220px' }}>
+            <Search size={16} className="text-muted" />
+            <input 
+              type="text" 
+              placeholder="Search recommendations..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
         </div>
-        <div className="table-container" style={{ margin: 0, border: 'none', borderRadius: 0 }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Rec ID</th>
-                <th>Recommendation Title</th>
-                <th>Related Alert</th>
-                <th>Category</th>
-                <th>Zone</th>
-                <th>Priority</th>
-                <th>Expected Impact</th>
-                <th>Status</th>
-                <th>Created At</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mockRecs.map(rec => (
-                <tr key={rec.id}>
-                  <td style={{ color: 'var(--text-muted)' }}>{rec.id}</td>
-                  <td style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{rec.title}</td>
-                  <td><Link to="#" style={{color: 'var(--accent-primary)', textDecoration: 'none'}}>{rec.alertId}</Link></td>
-                  <td>{rec.category}</td>
-                  <td>{rec.zone}</td>
-                  <td>
-                    <span className={getPriorityBadge(rec.priority)} style={rec.priority === 'High' ? { backgroundColor: 'rgba(249, 115, 22, 0.1)', color: '#f97316' } : {}}>
-                      {rec.priority}
-                    </span>
-                  </td>
-                  <td style={{ color: 'var(--text-muted)' }}>{rec.impact}</td>
-                  <td><span className={getStatusBadge(rec.status)}>{rec.status}</span></td>
-                  <td style={{ color: 'var(--text-muted)' }}>{rec.created}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button className="btn btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }} onClick={() => setSelectedRec(rec)}>
-                      Review <ChevronRight size={14} />
-                    </button>
-                  </td>
+        <div className="table-container">
+          {loading ? (
+            <div className="flex items-center justify-center py-12 text-muted">
+              <Loader2 size={28} className="animate-spin text-accent-primary mr-2" />
+              <span>Synthesizing recommendations...</span>
+            </div>
+          ) : filteredRecs.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-muted text-sm">
+              <CheckCircle2 size={32} className="text-accent-success mb-2" />
+              <p>No operational recommendations pending.</p>
+            </div>
+          ) : (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Rec ID</th>
+                  <th>Recommendation Action</th>
+                  <th>Originating Entity</th>
+                  <th>Sector</th>
+                  <th>Zone</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filteredRecs.map(rec => (
+                  <tr key={rec.id}>
+                    <td style={{ fontFamily: 'monospace', color: 'var(--text-muted)' }}>{rec.id}</td>
+                    <td style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{rec.title}</td>
+                    <td style={{ fontFamily: 'monospace', color: 'var(--text-muted)' }}>{rec.alertId}</td>
+                    <td>{rec.category}</td>
+                    <td>{rec.zone}</td>
+                    <td><span className={getPriorityBadge(rec.priority)}>{rec.priority}</span></td>
+                    <td><span className={getStatusBadge(rec.status)}>{rec.status}</span></td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button className="btn btn-secondary btn-sm" onClick={() => setSelectedRec(rec)}>
+                        Review <ChevronRight size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 
-      {/* Details Drawer */}
       {selectedRec && (
-        <div className="drawer-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedRec(null) }}>
-          <div className="drawer" style={{ width: '550px' }}>
+        <div className="drawer-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedRec(null); }}>
+          <div className="drawer" style={{ width: '480px' }}>
             <div className="drawer-header">
-              <h3 style={{ margin: 0, fontSize: '1.25rem' }}>Review Recommendation</h3>
+              <h3 style={{ margin: 0, fontSize: '1.25rem' }}>Recommendation Details</h3>
               <button className="action-btn" onClick={() => setSelectedRec(null)}><X size={20} /></button>
             </div>
             <div className="drawer-content">
-               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
-                 <div>
-                   <h2 style={{ margin: '0 0 0.25rem 0' }}>{selectedRec.title}</h2>
-                   <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{selectedRec.id} • Related: {selectedRec.alertId}</div>
-                 </div>
-                 <span className={getStatusBadge(selectedRec.status)}>{selectedRec.status}</span>
-               </div>
-               
-               <div style={{ background: 'var(--bg-card)', padding: '1.5rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
-                 <p style={{ margin: '0 0 1rem 0', fontSize: '0.875rem', color: 'var(--text-primary)' }}>
-                   <strong>Suggested Response:</strong> AI analysis based on historical flooding data suggests deploying sandbags at primary intersections in {selectedRec.zone}.
-                 </p>
-                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                   <div>
-                     <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Category</label>
-                     <div style={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRec.category}</div>
-                   </div>
-                   <div>
-                     <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Priority</label>
-                     <div style={{ fontSize: '0.875rem', fontWeight: 600 }} className={selectedRec.priority === 'Critical' ? 'text-danger' : 'text-primary'}>
-                       {selectedRec.priority}
-                     </div>
-                   </div>
-                   <div style={{ gridColumn: 'span 2', background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '0.25rem' }}>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Expected Impact</div>
-                      <div style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>{selectedRec.impact}</div>
-                   </div>
-                   <div style={{ gridColumn: 'span 2', background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '0.25rem' }}>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Risks / Dependencies</div>
-                      <div style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>Requires coordination with Emergency Response Team. High resource cost.</div>
-                   </div>
-                 </div>
-               </div>
-
-               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                 {selectedRec.status === 'Pending Review' && (
-                   <>
-                     <button className="btn btn-primary" style={{ flex: '1 1 calc(50% - 0.5rem)', background: 'var(--accent-success)', color: 'white' }}>Approve</button>
-                     <button className="btn btn-danger" style={{ flex: '1 1 calc(50% - 0.5rem)' }}>Reject</button>
-                   </>
-                 )}
-                 {selectedRec.status === 'Approved' && (
-                   <button className="btn btn-primary" style={{ flex: '1 1 100%' }}>Mark as Implemented</button>
-                 )}
-                 <button className="btn btn-secondary" style={{ flex: '1 1 100%' }}>View Related Alert</button>
-               </div>
+              <h2>{selectedRec.title}</h2>
+              <p style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>{selectedRec.id} • {selectedRec.zone}</p>
+              <div style={{ background: 'var(--bg-card)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', margin: '1rem 0' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Projected Municipal Impact</div>
+                <p style={{ margin: 0, fontSize: '0.875rem' }}>{selectedRec.impact}</p>
+              </div>
             </div>
           </div>
         </div>

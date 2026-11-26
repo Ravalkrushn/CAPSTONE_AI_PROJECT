@@ -16,7 +16,8 @@ import {
   Loader2,
   Check,
   Building,
-  UserCheck
+  Camera,
+  Maximize2
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import { Link } from 'react-router-dom';
@@ -36,6 +37,7 @@ export default function AllComplaints() {
 
   // Drawer & Action Modal State
   const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [previewImage, setPreviewImage] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
   const [actionErrorMsg, setActionErrorMsg] = useState('');
@@ -300,7 +302,29 @@ export default function AllComplaints() {
                 {complaints.map(cmp => (
                   <tr key={cmp._id || cmp.complaint_id}>
                     <td style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>{cmp.complaint_id}</td>
-                    <td style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{cmp.title}</td>
+                    <td style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
+                        <span>{cmp.title}</span>
+                        {Boolean(cmp.photo_url || cmp.photo) && (
+                          <span 
+                            title="Citizen Field Evidence Attached"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              fontSize: '0.7rem',
+                              padding: '1px 6px',
+                              borderRadius: '4px',
+                              background: 'rgba(59, 130, 246, 0.15)',
+                              color: 'var(--accent-primary)',
+                              fontWeight: 500
+                            }}
+                          >
+                            <Camera size={11} /> Photo
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td>{cmp.category}</td>
                     <td>{cmp.zone || cmp.location}</td>
                     <td><span className={getSeverityBadge(cmp.priority)}>{cmp.priority || 'Medium'}</span></td>
@@ -411,6 +435,50 @@ export default function AllComplaints() {
                   </div>
                 )}
               </div>
+
+              {/* Citizen Field Evidence Photo */}
+              {(selectedComplaint.photo_url || selectedComplaint.photo) && (
+                <div style={{ background: 'var(--bg-card)', padding: '1.25rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <Camera size={15} style={{ color: 'var(--accent-primary)' }} /> Citizen Field Evidence Photo
+                    </label>
+                    <button 
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
+                      onClick={() => setPreviewImage(selectedComplaint.photo_url || selectedComplaint.photo)}
+                    >
+                      <Maximize2 size={12} /> Expand Photo
+                    </button>
+                  </div>
+                  <div 
+                    style={{ 
+                      maxHeight: '260px', 
+                      borderRadius: '0.375rem', 
+                      overflow: 'hidden', 
+                      background: '#090d16', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      border: '1px solid var(--border-color)'
+                    }}
+                    onClick={() => setPreviewImage(selectedComplaint.photo_url || selectedComplaint.photo)}
+                    title="Click to view high-resolution photo"
+                  >
+                    <img 
+                      src={selectedComplaint.photo_url || selectedComplaint.photo} 
+                      alt="Citizen field evidence" 
+                      style={{ maxHeight: '260px', maxWidth: '100%', objectFit: 'contain' }} 
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    <span>Original citizen upload</span>
+                    <span>Click image to view full resolution</span>
+                  </div>
+                </div>
+              )}
 
               {/* Action Buttons Toolbar */}
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
@@ -560,6 +628,30 @@ export default function AllComplaints() {
               <button className="btn btn-secondary" style={{ width: '100%' }} onClick={() => setSelectedComplaint(null)}>
                 Close Drawer
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal for Photo */}
+      {previewImage && (
+        <div 
+          className="drawer-overlay" 
+          style={{ zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} 
+          onClick={() => setPreviewImage(null)}
+        >
+          <div 
+            style={{ position: 'relative', maxWidth: '850px', width: '100%', maxHeight: '90vh', background: '#090d16', borderRadius: '0.5rem', padding: '1rem', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Camera size={16} className="text-accent-primary" /> Citizen Field Evidence Photo Preview
+              </h3>
+              <button className="action-btn" onClick={() => setPreviewImage(null)}><X size={20} /></button>
+            </div>
+            <div style={{ flex: 1, overflow: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+              <img src={previewImage} alt="Citizen Evidence Full View" style={{ maxHeight: '75vh', maxWidth: '100%', objectFit: 'contain', borderRadius: '0.375rem' }} />
             </div>
           </div>
         </div>

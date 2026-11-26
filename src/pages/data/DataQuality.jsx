@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Play, CheckCircle2, AlertTriangle, FileWarning, HelpCircle, Activity, ChevronRight, X } from 'lucide-react';
+import { Download, Play, AlertTriangle, FileWarning, HelpCircle, Activity, ChevronRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 

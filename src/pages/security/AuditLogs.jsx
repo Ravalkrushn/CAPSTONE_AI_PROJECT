@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Activity, Users, AlertTriangle, ChevronRight, X, Search, Filter, RefreshCw, Download, FileText } from 'lucide-react';
+import { ShieldCheck, Users, AlertTriangle, ChevronRight, X, Search, Filter, RefreshCw, Download, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const mockAuditLogs = [

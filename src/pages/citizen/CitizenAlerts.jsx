@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, AlertTriangle, Activity, AlertCircle, Info, Loader2, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, AlertTriangle, Activity, AlertCircle, Info, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 
 export default function CitizenAlerts() {
@@ -10,24 +10,25 @@ export default function CitizenAlerts() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState('All');
 
-  useEffect(() => {
-    fetchAlerts();
-  }, []);
-
-  const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const res = await api.get('/alerts/public');
-      if (res.data.success) {
-        setAlerts(res.data.alerts);
+      if (res.data?.success) {
+        setAlerts(res.data.alerts || []);
       }
     } catch (err) {
+      console.error('Failed to load alerts:', err);
       setError('Failed to load alerts. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchAlerts();
+  }, [fetchAlerts]);
 
   const getPriorityBadge = (priority) => {
     switch(priority) {

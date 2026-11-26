@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Filter, Clock, MapPin, ChevronRight, X, Activity, CheckCircle, RefreshCw, AlertTriangle, Loader2, PlusCircle, MessageSquareWarning } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, Clock, MapPin, ChevronRight, X, Activity, CheckCircle, RefreshCw, AlertTriangle, Loader2, PlusCircle, MessageSquareWarning, Camera, Maximize2 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import api from '../../services/api';
@@ -11,6 +11,7 @@ export default function CitizenComplaints() {
   
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [previewImage, setPreviewImage] = useState(null);
   
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,24 +22,25 @@ export default function CitizenComplaints() {
   else if (currentTab === 'in-progress') activeTab = 'In Progress';
   else if (currentTab === 'resolved') activeTab = 'Resolved';
 
-  useEffect(() => {
-    fetchComplaints();
-  }, []);
-
-  const fetchComplaints = async () => {
+  const fetchComplaints = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const res = await api.get('/complaints/my');
-      if (res.data.success) {
-        setComplaints(res.data.complaints);
+      if (res.data?.success) {
+        setComplaints(res.data.complaints || []);
       }
     } catch (err) {
+      console.error('Failed to load citizen complaints:', err);
       setError('Failed to load complaints. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchComplaints();
+  }, [fetchComplaints]);
 
   const getStatusBadge = (status) => {
     switch(status) {
@@ -154,7 +156,27 @@ export default function CitizenComplaints() {
                   <tr key={cmp._id}>
                     <td style={{ color: 'var(--text-muted)' }}>{cmp.complaint_id}</td>
                     <td>
-                      <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{cmp.title}</div>
+                      <div style={{ fontWeight: 500, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
+                        <span>{cmp.title}</span>
+                        {Boolean(cmp.photo_url || cmp.photo) && (
+                          <span 
+                            title="Evidence Photo Attached"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              fontSize: '0.7rem',
+                              padding: '1px 6px',
+                              borderRadius: '4px',
+                              background: 'rgba(59, 130, 246, 0.15)',
+                              color: 'var(--accent-primary)',
+                              fontWeight: 500
+                            }}
+                          >
+                            <Camera size={11} /> Photo
+                          </span>
+                        )}
+                      </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{cmp.category}</div>
                     </td>
                     <td>{cmp.location}</td>
@@ -190,7 +212,7 @@ export default function CitizenComplaints() {
       {/* Details Drawer */}
       {selectedComplaint && (
         <div className="drawer-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedComplaint(null) }}>
-          <div className="drawer" style={{ width: '550px', maxWidth: '100%' }}>
+          <div className="drawer" style={{ width: '550px', maxWidth: '100%', overflowY: 'auto' }}>
             <div className="drawer-header">
               <h3 style={{ margin: 0, fontSize: '1.25rem' }}>Complaint Details</h3>
               <button className="action-btn" onClick={() => setSelectedComplaint(null)}><X size={20} /></button>
@@ -228,6 +250,49 @@ export default function CitizenComplaints() {
                  </div>
                </div>
 
+               {/* Evidence Photo */}
+               {(selectedComplaint.photo_url || selectedComplaint.photo) && (
+                 <div style={{ background: 'var(--bg-card)', padding: '1.25rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
+                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                     <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                       <Camera size={15} style={{ color: 'var(--accent-primary)' }} /> Citizen Evidence Photo
+                     </label>
+                     <button 
+                       type="button"
+                       className="btn btn-secondary"
+                       style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
+                       onClick={() => setPreviewImage(selectedComplaint.photo_url || selectedComplaint.photo)}
+                     >
+                       <Maximize2 size={12} /> Full Screen
+                     </button>
+                   </div>
+                   <div 
+                     style={{ 
+                       maxHeight: '260px', 
+                       borderRadius: '0.375rem', 
+                       overflow: 'hidden', 
+                       background: '#0a0f1d', 
+                       display: 'flex', 
+                       alignItems: 'center', 
+                       justifyContent: 'center',
+                       cursor: 'pointer',
+                       border: '1px solid var(--border-color)'
+                     }}
+                     onClick={() => setPreviewImage(selectedComplaint.photo_url || selectedComplaint.photo)}
+                     title="Click to view full size"
+                   >
+                     <img 
+                       src={selectedComplaint.photo_url || selectedComplaint.photo} 
+                       alt="Citizen issue evidence" 
+                       style={{ maxHeight: '260px', maxWidth: '100%', objectFit: 'contain' }} 
+                     />
+                   </div>
+                   <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                     Captured by citizen at the time of reporting
+                   </p>
+                 </div>
+               )}
+
                <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.875rem' }}>Status Timeline</h4>
                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
                  <div className="timeline-item" style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
@@ -262,6 +327,30 @@ export default function CitizenComplaints() {
                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                  <button className="btn btn-secondary" style={{ flex: '1 1 100%' }} onClick={() => setSelectedComplaint(null)}>Close</button>
                </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal for Photo */}
+      {previewImage && (
+        <div 
+          className="drawer-overlay" 
+          style={{ zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} 
+          onClick={() => setPreviewImage(null)}
+        >
+          <div 
+            style={{ position: 'relative', maxWidth: '850px', width: '100%', maxHeight: '90vh', background: '#090d16', borderRadius: '0.5rem', padding: '1rem', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Camera size={16} className="text-accent-primary" /> Citizen Evidence Photo Preview
+              </h3>
+              <button className="action-btn" onClick={() => setPreviewImage(null)}><X size={20} /></button>
+            </div>
+            <div style={{ flex: 1, overflow: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+              <img src={previewImage} alt="Citizen Evidence Full View" style={{ maxHeight: '75vh', maxWidth: '100%', objectFit: 'contain', borderRadius: '0.375rem' }} />
             </div>
           </div>
         </div>
