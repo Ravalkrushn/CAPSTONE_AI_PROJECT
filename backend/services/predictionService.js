@@ -222,7 +222,16 @@ export function computeNlpTriageFallback({ title = '', description = '' }) {
  */
 export async function predictWaterlogging(params) {
   try {
-    const mlResponse = await callMLMicroservice('/predict/waterlogging', params);
+    const mlPayload = {
+      rainfall_24h_mm: Number(params.rainfall_24h_mm ?? params.rainfall_mm ?? 0),
+      forecast_6h_mm: Number(params.forecast_6h_mm ?? params.forecast_rainfall_mm ?? 0),
+      elevation_m: Number(params.elevation_m ?? 50.0),
+      drainage_index: Number(params.drainage_index ?? params.drainage_capacity ?? 0.6),
+      soil_saturation: Number(params.soil_saturation ?? 0.5),
+      historical_flood_freq: Number(params.historical_flood_freq ?? 2),
+      zone_name: params.zone_name || 'Ahmedabad'
+    };
+    const mlResponse = await callMLMicroservice('/predict/waterlogging', mlPayload);
     return {
       risk_level: (mlResponse.risk_level || 'MEDIUM').toUpperCase(),
       risk_score: Number(mlResponse.risk_score ?? 0.5),
@@ -242,7 +251,7 @@ export async function predictWaterlogging(params) {
  */
 export async function predictNlpTriage(params) {
   try {
-    const mlResponse = await callMLMicroservice('/predict/nlp/classify-complaint', params);
+    const mlResponse = await callMLMicroservice('/predict/nlp/classify', params);
     return {
       suggested_category: mlResponse.suggested_category || 'Water Drainage',
       suggested_department: mlResponse.suggested_department || 'WATER_SEWAGE',

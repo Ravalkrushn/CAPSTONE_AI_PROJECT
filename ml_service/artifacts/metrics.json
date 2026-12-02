@@ -1,0 +1,150 @@
+{
+  "status": "success",
+  "generated_at": "2026-12-02T06:48:59.867699+00:00",
+  "waterlogging_prediction": {
+    "model_name": "Ahmedabad Waterlogging Risk Predictor",
+    "algorithm": "RandomForestClassifier with ColumnTransformer Preprocessing",
+    "dataset_rows": 850,
+    "test_samples": 170,
+    "classes": [
+      "CRITICAL",
+      "HIGH",
+      "LOW",
+      "MEDIUM"
+    ],
+    "metrics": {
+      "accuracy": 0.9118,
+      "precision": 0.9144,
+      "recall": 0.9118,
+      "f1_score": 0.9091,
+      "confusion_matrix": [
+        [
+          2,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          44,
+          2
+        ],
+        [
+          0,
+          3,
+          3,
+          84
+        ]
+      ]
+    }
+  },
+  "complaint_nlp_triage": {
+    "category_model": {
+      "model_name": "Complaint Category NLP Classifier",
+      "algorithm": "TF-IDF Vectorizer + Multinomial Logistic Regression",
+      "dataset_rows": 800,
+      "test_samples": 160,
+      "classes": [
+        "Garbage & Sanitation",
+        "Roads & Pavement",
+        "Street Lighting",
+        "Traffic & Encroachment",
+        "Water Drainage"
+      ],
+      "metrics": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "confusion_matrix": [
+          [
+            34,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            35,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            29,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            31,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            31
+          ]
+        ]
+      }
+    },
+    "priority_model": {
+      "model_name": "Complaint Priority NLP Classifier",
+      "algorithm": "TF-IDF Vectorizer + Multinomial Logistic Regression",
+      "dataset_rows": 800,
+      "test_samples": 160,
+      "classes": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL"
+      ],
+      "metrics": {
+        "accuracy": 0.4125,
+        "precision": 0.452,
+        "recall": 0.4125,
+        "f1_score": 0.4203,
+        "confusion_matrix": [
+          [
+            7,
+            10,
+            0,
+            3
+          ],
+          [
+            16,
+            22,
+            10,
+            6
+          ],
+          [
+            10,
+            13,
+            21,
+            13
+          ],
+          [
+            2,
+            5,
+            6,
+            16
+          ]
+        ]
+      }
+    }
+  }
+}
