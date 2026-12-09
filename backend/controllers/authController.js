@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import crypto from 'node:crypto'
 import { createUser, findByEmail, findById } from '../models/userModel.js'
 import { PasswordReset } from '../models/passwordResetModel.js'
+import { AuditLog } from '../models/auditLogModel.js'
 import { validatePassword, validateRegistration } from '../utils/validators.js'
 
 const cookieOptions = {
@@ -74,12 +75,17 @@ export async function register(request, response) {
 
 export async function login(request, response) {
   const email = String(request.body.email || '').trim().toLowerCase()
+  const ip = request.ip || request.headers['x-forwarded-for'] || '127.0.0.1'
   const user = await findByEmail(email)
   if (!user || !(await bcrypt.compare(String(request.body.password || ''), user.password_hash))) {
+    AuditLog.create({ event_type: 'LOGIN', action: 'LOGIN_FAILED', actor_email: email || 'unknown', status: 'FAILED', ip_address: ip }).catch(() => {})
+    AuditLog.create({ event_type: 'SECURITY', action: 'FAILED_LOGIN_ATTEMPT', actor_email: email || 'unknown', status: 'WARNING', ip_address: ip }).catch(() => {})
     return response.status(401).json({ success: false, message: 'Invalid email or password.' })
   }
   if (!user.is_active) return response.status(403).json({ success: false, message: 'This account is disabled.' })
 
+  AuditLog.create({ event_type: 'LOGIN', action: 'USER_LOGIN', actor_id: user._id, actor_email: user.email, actor_role: user.role, status: 'SUCCESS', ip_address: ip }).catch(() => {})
+  AuditLog.create({ event_type: 'AUDIT', action: 'SESSION_ISSUED', actor_id: user._id, actor_email: user.email, actor_role: user.role, status: 'SUCCESS', ip_address: ip }).catch(() => {})
   issueSession(response, user)
   response.json({ success: true, user: publicUser(user) })
 }

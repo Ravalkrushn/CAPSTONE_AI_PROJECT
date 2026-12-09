@@ -12,6 +12,7 @@ import {
   createAdminUser,
   updateUserRole,
   deleteUser,
+  getUserActivity,
 } from '../controllers/userController.js'
 import { changePassword } from '../controllers/authController.js'
 
@@ -26,6 +27,7 @@ router.post('/change-password', authenticate, asyncHandler(changePassword))
 router.post('/deactivate', authenticate, asyncHandler(deactivateAccount))
 
 // Admin & Officer User Management CRUD routes
+router.get('/activity', authenticate, authorize('SUPER_ADMIN'), asyncHandler(getUserActivity))
 router.get('/', authenticate, authorize('SUPER_ADMIN', 'CITY_OFFICER'), asyncHandler(getAllUsers))
 router.post('/', authenticate, authorize('SUPER_ADMIN'), asyncHandler(createAdminUser))
 router.put('/:id/role', authenticate, authorize('SUPER_ADMIN'), asyncHandler(updateUserRole))

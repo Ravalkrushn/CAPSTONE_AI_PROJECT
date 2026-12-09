@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt'
 import { User, findById } from '../models/userModel.js'
 import { Complaint } from '../models/complaintModel.js'
+import { AuditLog } from '../models/auditLogModel.js'
 import { publicUser } from './authController.js'
 import { mobilePattern } from '../utils/validators.js'
 
@@ -436,4 +437,14 @@ export async function deleteUser(request, response) {
     success: true,
     message: 'User deleted successfully.'
   })
+}
+
+export async function getUserActivity(request, response) {
+  const limit = Math.min(100, Number(request.query.limit) || 50)
+  const activities = await AuditLog.find()
+    .sort({ created_at: -1 })
+    .limit(limit)
+    .lean()
+    .catch(() => [])
+  response.json({ success: true, count: activities.length, activities })
 }

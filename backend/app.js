@@ -12,6 +12,7 @@ import predictionRoutes from './routes/predictionRoutes.js'
 import dashboardRoutes from './routes/dashboardRoutes.js'
 import securityRoutes from './routes/securityRoutes.js'
 import systemRoutes from './routes/systemRoutes.js'
+import dataRoutes from './routes/dataRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
 
 const app = express()
@@ -31,6 +32,7 @@ app.use('/api/predictions', predictionRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/security', securityRoutes)
 app.use('/api/system', systemRoutes)
+app.use('/api/data', dataRoutes)
 app.use((_request, response) => response.status(404).json({ success: false, message: 'Route not found.' }))
 app.use(errorHandler)
 export default app

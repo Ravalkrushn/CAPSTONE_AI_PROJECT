@@ -1,8 +1,30 @@
-import React from 'react';
-import { Database, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Database, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import api from '../../services/api';
 
 export default function DataQuality() {
+  const [checks, setChecks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const loadQuality = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get('/data/quality');
+      setChecks(res.data?.checks || []);
+    } catch {
+      setError('Failed to fetch data quality metrics.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadQuality();
+  }, [loadQuality]);
+
   return (
     <div>
       <div className="breadcrumb">
@@ -12,14 +34,38 @@ export default function DataQuality() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Data Quality</h1>
-          <p className="page-subtitle">Dataset validation and schema integrity.</p>
+          <p className="page-subtitle">Live dataset validation and schema integrity.</p>
         </div>
+        <button className="btn btn-secondary" onClick={loadQuality} disabled={loading}>
+          {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Refresh
+        </button>
       </div>
+      {error && (
+        <div className="alert alert-danger mb-4 flex items-center gap-2">
+          <AlertTriangle size={18} /> <span>{error}</span>
+        </div>
+      )}
       <div className="dashboard-panel">
-        <div className="panel-content py-12 text-center text-muted text-sm">
-          <Database size={28} className="mx-auto mb-2 text-primary" />
-          <p>Training datasets (`ahmedabad_waterlogging.csv`, `ahmedabad_complaints_nlp.csv`) are validated in `ml_service/`.</p>
-          <p className="text-xs mt-1"><AlertTriangle size={12} className="inline mr-1" />Live data-quality telemetry API (`/api/data/quality`) is not yet implemented on the backend.</p>
+        <div className="panel-header"><h3 className="panel-title">Dataset Quality Checks</h3></div>
+        <div className="table-container">
+          {loading ? (
+            <div className="flex items-center justify-center py-12 text-muted"><Loader2 size={24} className="animate-spin mr-2" /> Validating datasets...</div>
+          ) : (
+            <table className="data-table">
+              <thead><tr><th>Dataset</th><th>Rows</th><th>Columns</th><th>Completeness</th><th>Status</th></tr></thead>
+              <tbody>
+                {checks.map((c, i) => (
+                  <tr key={i}>
+                    <td style={{ fontWeight: 500 }}><Database size={14} className="inline mr-1 text-primary" />{c.dataset}</td>
+                    <td>{c.rows}</td>
+                    <td>{c.columns}</td>
+                    <td>{c.completeness}</td>
+                    <td><span className={`badge ${c.status === 'Passed' ? 'success' : 'warning'}`}>{c.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>
