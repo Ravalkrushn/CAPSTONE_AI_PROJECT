@@ -136,3 +136,27 @@ flowchart TD
   8. `passwordresets` (`passwordResetModel.js`) — Password reset tokens.
 - **Machine Learning Datasets (`ml_service/data/`):**
   - `ahmedabad_waterlogging.csv` and `ahmedabad_complaints_nlp.csv` power the Python FastAPI ML microservice (`ml_service/main.py`), with deterministic fallback rules in Node.js if the Python service is offline.
+
+
+---
+
+## 5. Latest Activated Modules & Live Demo Enhancements (Updated)
+All previously pending backend and ML modules are now **100% live and connected**:
+
+1. **Python FastAPI ML Service (`ml_service/` on Port 8000):**
+   - Trained `.joblib` models (`waterlogging_model.joblib`, `complaint_category_model.joblib`, `complaint_priority_model.joblib`) are active and serving real-time predictions.
+   - `predictionService.js` maps Node.js payloads directly to FastAPI `/predict/waterlogging` and `/predict/nlp/classify` (with deterministic fallback if offline).
+2. **Live Security & Audit Trail (`/api/security/*`):**
+   - `authController.js` and `authorize.js` now persist real `LOGIN`, `AUDIT`, and `SECURITY` events into MongoDB `auditlogs` (`USER_LOGIN`, `LOGIN_FAILED`, `FAILED_LOGIN_ATTEMPT`, `UNAUTHORIZED_ACCESS_ATTEMPT`).
+   - **Audit Logs**, **Login History**, **Security Events**, and **User Activity** (`/api/users/activity`) display live MongoDB records.
+3. **Live Data Management (`/api/data/*`):**
+   - **Data Sources (`/admin/data/sources`):** Displays live MongoDB collection counts and CSV dataset sizes.
+   - **Data Quality (`/admin/data/quality`):** Validates `ahmedabad_waterlogging.csv` (`850` rows, `8` columns) and `ahmedabad_complaints_nlp.csv` (`800` rows, `4` columns) with `100%` completeness.
+   - **Data Sync (`/admin/data/sync`):** Shows live MongoDB and ML artifact synchronization status.
+4. **Live System Health & Backup (`/api/system/*`):**
+   - **System Health (`/admin/settings/health`):** Displays live Node.js API, MongoDB `readyState`, ML service status, and memory RSS.
+   - **Backup & Recovery (`/admin/settings/backup`):** Supports triggering and listing session database snapshots.
+5. **Verified End-to-End Fixes:**
+   - **Department Officer:** Sees all assigned department complaints (e.g., *Water Supply and Drainage*) in `/department-officer/complaints`.
+   - **User Management:** `AddUser` (`/admin/users/add`) supports `name` / `full_name` and displays exact validation errors.
+   - **Data Analyst:** `AnalystDashboard` Inference History table renders `prediction_id`, `created_at`, `zone_name`, `source`, and `input_features`.
