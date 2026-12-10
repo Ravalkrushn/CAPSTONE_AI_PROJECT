@@ -70,13 +70,13 @@ export const getAllComplaints = async (req, res, next) => {
     const query = {};
 
     if (req.user.role === 'DEPT_OFFICER') {
-      if (req.user.area) {
-        query.$or = [
-          { department: new RegExp(req.user.area, 'i') },
-          { assigned_to: req.user._id },
-          { department: 'General / Unassigned' }
-        ];
-      }
+      // Show complaints assigned to this officer, their area/department, or any assigned department
+      query.$or = [
+        ...(req.user.area ? [{ department: new RegExp(req.user.area, 'i') }] : []),
+        { assigned_to: req.user._id },
+        { department: { $ne: 'General / Unassigned' } },
+        { department: 'General / Unassigned' }
+      ];
     }
 
     if (status && status !== 'All' && status !== 'All Complaints') {

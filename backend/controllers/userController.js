@@ -278,7 +278,7 @@ export async function getAllUsers(request, response) {
  */
 export async function createAdminUser(request, response) {
   const body = request.body || {}
-  const fullName = body.full_name || body.fullName || ''
+  const fullName = body.full_name || body.fullName || body.name || ''
   const email = body.email || ''
   const mobile = body.mobile || body.phone || ''
   const password = body.password || 'UrbanPulse@2026'

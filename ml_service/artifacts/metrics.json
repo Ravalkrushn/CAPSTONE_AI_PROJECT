@@ -1,6 +1,6 @@
 {
   "status": "success",
-  "generated_at": "2026-12-02T06:48:59.867699+00:00",
+  "generated_at": "2026-12-10T06:17:54.203042+00:00",
   "waterlogging_prediction": {
     "model_name": "Ahmedabad Waterlogging Risk Predictor",
     "algorithm": "RandomForestClassifier with ColumnTransformer Preprocessing",

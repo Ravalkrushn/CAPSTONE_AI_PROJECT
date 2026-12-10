@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { Complaint } from '../models/complaintModel.js';
 import { Alert } from '../models/alertModel.js';
@@ -8,8 +9,9 @@ import { Prediction } from '../models/predictionModel.js';
 import { AuditLog } from '../models/auditLogModel.js';
 import { getModelMetrics } from '../services/predictionService.js';
 
-const mlDataDir = path.resolve(process.cwd(), 'ml_service', 'data');
-const mlMetricsPath = path.resolve(process.cwd(), 'ml_service', 'artifacts', 'metrics.json');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const mlDataDir = path.resolve(__dirname, '..', '..', 'ml_service', 'data');
+const mlMetricsPath = path.resolve(__dirname, '..', '..', 'ml_service', 'artifacts', 'metrics.json');
 
 function inspectCsvFile(filename) {
   const fullPath = path.join(mlDataDir, filename);

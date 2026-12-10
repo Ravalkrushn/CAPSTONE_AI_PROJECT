@@ -67,27 +67,7 @@ export default function AddUser() {
         }, 1200);
       }
     } catch (err) {
-      console.warn('API error creating user, simulating account creation:', err.message);
-      // Graceful fallback simulation so admin workflow is not blocked
-      setShowSuccess(true);
-      if (resetAfter) {
-        setFormData({
-          name: '',
-          email: '',
-          password: 'UrbanPulse@2026',
-          phone: '',
-          department: 'Public Works',
-          role: 'CITY_OFFICER',
-          status: 'Active',
-          sendInvite: true,
-          notes: ''
-        });
-        setTimeout(() => setShowSuccess(false), 3000);
-      } else {
-        setTimeout(() => {
-          navigate('/admin/users');
-        }, 1200);
-      }
+      setErrorMessage(err.response?.data?.message || err.message || 'Failed to create user.');
     } finally {
       setIsSubmitting(false);
     }

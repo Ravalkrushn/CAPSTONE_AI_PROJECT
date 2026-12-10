@@ -10,6 +10,7 @@ export default function AdminNavbar({ toggleSidebar }) {
   const isCitizen = user?.role === 'CITIZEN';
   const isCityOfficer = user?.role === 'CITY_OFFICER';
   const isDeptOfficer = user?.role === 'DEPT_OFFICER';
+  const isDataAnalyst = user?.role === 'DATA_ANALYST';
 
   let profilePath = '/admin/profile/settings';
   if (isCitizen) profilePath = '/citizen/profile';
@@ -20,6 +21,7 @@ export default function AdminNavbar({ toggleSidebar }) {
     if (isCitizen) return 'Citizen';
     if (isCityOfficer) return 'City Operations';
     if (isDeptOfficer) return 'Dept Officer';
+    if (isDataAnalyst) return 'Data Analyst';
     return 'Super Admin';
   };
 

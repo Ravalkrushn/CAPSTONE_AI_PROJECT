@@ -735,13 +735,19 @@ export default function AnalystDashboard() {
               </tr>
             </thead>
             <tbody>
-              {history.map((h, i) => (
-                <tr key={h.id || i} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '0.85rem' }}>
-                  <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontWeight: 600 }}>{h.id}</td>
-                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>{h.timestamp}</td>
-                  <td style={{ padding: '0.75rem', fontWeight: 500 }}>{h.zone}</td>
-                  <td style={{ padding: '0.75rem' }}><span className="badge neutral" style={{ fontSize: '0.7rem' }}>{h.model}</span></td>
-                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>{h.inputs}</td>
+              {history.map((h, i) => {
+                const infId = h.id || h.prediction_id || h._id?.slice(-8) || `INF-${i + 1}`;
+                const ts = h.timestamp || (h.created_at ? new Date(h.created_at).toLocaleString() : 'Recent');
+                const zoneName = h.zone || h.zone_name || 'Ahmedabad';
+                const modelName = h.model || h.source || h.prediction_type || 'ML_SERVICE';
+                const featStr = h.inputs || (h.input_features ? `Rain: ${h.input_features.rainfall_mm ?? 0}mm, Elev: ${h.input_features.elevation_m ?? 50}m` : '-');
+                return (
+                <tr key={infId + i} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '0.85rem' }}>
+                  <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontWeight: 600 }}>{infId}</td>
+                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>{ts}</td>
+                  <td style={{ padding: '0.75rem', fontWeight: 500 }}>{zoneName}</td>
+                  <td style={{ padding: '0.75rem' }}><span className="badge neutral" style={{ fontSize: '0.7rem' }}>{modelName}</span></td>
+                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>{featStr}</td>
                   <td style={{ padding: '0.75rem' }}>
                     <span className={getRiskBadgeClass(h.risk_level)} style={{ fontSize: '0.75rem' }}>
                       {h.risk_level}
@@ -749,11 +755,12 @@ export default function AnalystDashboard() {
                   </td>
                   <td style={{ padding: '0.75rem' }}>
                     <span style={{ fontSize: '0.75rem', color: h.status === 'LIVE_SIMULATED' ? 'var(--accent-primary)' : 'var(--accent-success)', fontWeight: 600 }}>
-                      {h.status}
+                      {h.status || 'VERIFIED'}
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
