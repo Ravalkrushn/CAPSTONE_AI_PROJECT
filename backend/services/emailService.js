@@ -68,17 +68,26 @@ export function buildUrbanPulseEmail({
         <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(15,23,42,0.08);">
           <!-- Header with UrbanPulse AI Logo -->
           <tr>
-            <td style="background:#0f172a;padding:22px 28px;color:#ffffff;">
+            <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:24px 28px;color:#ffffff;border-bottom:3px solid #38bdf8;">
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
-                    <span style="display:inline-block;vertical-align:middle;font-size:20px;font-weight:700;letter-spacing:0.3px;color:#38bdf8;">
-                      &#9889; UrbanPulse AI
-                    </span>
-                    <div style="font-size:12px;color:#94a3b8;margin-top:4px;">${subtitle}</div>
+                    <table cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="background:#0284c7;border-radius:8px;width:36px;height:36px;text-align:center;vertical-align:middle;">
+                          <span style="font-size:18px;line-height:36px;color:#ffffff;font-weight:bold;">&#x223F;</span>
+                        </td>
+                        <td style="padding-left:12px;">
+                          <div style="font-size:20px;font-weight:700;letter-spacing:0.3px;color:#ffffff;">
+                            UrbanPulse <span style="color:#38bdf8;">AI</span>
+                          </div>
+                          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${subtitle}</div>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
-                  <td align="right">
-                    <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;${badgeStyle}">
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;${badgeStyle}">
                       ${status}
                     </span>
                   </td>
