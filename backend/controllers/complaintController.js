@@ -260,6 +260,26 @@ export const updateComplaintStatus = async (req, res, next) => {
       message: 'Complaint status updated successfully',
       complaint: populatedComplaint
     });
+
+    if (populatedComplaint?.user?.email) {
+      sendEmail({
+        to: populatedComplaint.user.email,
+        subject: `[UrbanPulse AI] Complaint ${populatedComplaint.complaint_id} Status: ${status}`,
+        html: buildUrbanPulseEmail({
+          title: `Complaint Status: ${status}`,
+          referenceId: populatedComplaint.complaint_id,
+          status,
+          greeting: `Dear ${populatedComplaint.user.full_name || 'Citizen'},`,
+          message: `Your complaint "<strong>${populatedComplaint.title}</strong>" has been updated to <strong>${status}</strong>.`,
+          details: [
+            { label: 'Department', value: populatedComplaint.department || 'Municipal Operations' },
+            { label: 'Officer Note', value: note?.trim() || 'Status updated by municipal officer.' }
+          ],
+          ctaText: 'View Complaint Status',
+          ctaUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/citizen/complaints`
+        })
+      }).catch(() => {});
+    }
   } catch (error) {
     next(error);
   }
@@ -360,6 +380,26 @@ export const assignComplaint = async (req, res, next) => {
       message: 'Complaint assigned successfully',
       complaint: populatedComplaint
     });
+
+    if (populatedComplaint?.assigned_to?.email) {
+      sendEmail({
+        to: populatedComplaint.assigned_to.email,
+        subject: `[UrbanPulse AI] New Assignment: ${populatedComplaint.complaint_id}`,
+        html: buildUrbanPulseEmail({
+          title: 'New Complaint Assigned to You',
+          referenceId: populatedComplaint.complaint_id,
+          status: populatedComplaint.priority || 'Medium',
+          greeting: `Hello ${populatedComplaint.assigned_to.full_name || 'Officer'},`,
+          message: `Complaint "<strong>${populatedComplaint.title}</strong>" has been assigned to your department.`,
+          details: [
+            { label: 'Department', value: populatedComplaint.department },
+            { label: 'Location', value: `${populatedComplaint.location}, ${populatedComplaint.zone}` }
+          ],
+          ctaText: 'Open Department Queue',
+          ctaUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/department-officer/complaints`
+        })
+      }).catch(() => {});
+    }
   } catch (error) {
     next(error);
   }

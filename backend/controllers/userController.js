@@ -322,6 +322,26 @@ export async function createAdminUser(request, response) {
     email_verified_at: new Date()
   })
 
+  if (body.sendInvite !== false) {
+    sendEmail({
+      to: newUser.email,
+      subject: '[UrbanPulse AI] Welcome to UrbanPulse AI',
+      html: buildUrbanPulseEmail({
+        title: 'Your UrbanPulse AI Account is Ready',
+        status: 'Active',
+        greeting: `Hello ${newUser.full_name},`,
+        message: 'An administrator has created your UrbanPulse AI account. You can now sign in to access your role-based dashboard.',
+        details: [
+          { label: 'Email', value: newUser.email },
+          { label: 'Assigned Role', value: newUser.role },
+          { label: 'City / Zone', value: `${newUser.city} (${newUser.area})` }
+        ],
+        ctaText: 'Sign In Now',
+        ctaUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/login`
+      })
+    }).catch(() => {})
+  }
+
   response.status(201).json({
     success: true,
     message: 'User created successfully.',

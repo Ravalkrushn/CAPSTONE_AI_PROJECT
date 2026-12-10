@@ -1,4 +1,6 @@
 import { Alert } from '../models/alertModel.js';
+import { User } from '../models/userModel.js';
+import { buildUrbanPulseEmail, sendEmail } from '../services/emailService.js';
 
 export const AHMEDABAD_ALERTS_SEED = [
   {
@@ -161,6 +163,33 @@ export const createAlert = async (req, res, next) => {
       is_public: is_public !== undefined ? Boolean(is_public) : true,
       published_at: new Date()
     });
+
+    if (newAlert.is_public) {
+      User.find({ role: 'CITIZEN', is_active: true }).select('email').lean()
+        .then(citizens => {
+          const emails = citizens.map(c => c.email).filter(Boolean);
+          if (emails.length > 0) {
+            return sendEmail({
+              to: emails,
+              subject: `[UrbanPulse AI] ${normalizedPriority} Alert: ${newAlert.title}`,
+              html: buildUrbanPulseEmail({
+                title: newAlert.title,
+                status: normalizedPriority,
+                greeting: 'Dear Citizen,',
+                message: newAlert.description,
+                details: [
+                  { label: 'Category', value: newAlert.category },
+                  { label: 'Zone', value: newAlert.zone || 'Ahmedabad' },
+                  { label: 'Instructions', value: newAlert.instructions || 'Follow municipal safety advisories.' }
+                ],
+                ctaText: 'View Public Alerts',
+                ctaUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/citizen/alerts`
+              })
+            });
+          }
+        })
+        .catch(() => {});
+    }
 
     return res.status(201).json({
       success: true,
