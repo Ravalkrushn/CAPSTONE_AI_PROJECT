@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt'
 import { User, findById } from '../models/userModel.js'
 import { Complaint } from '../models/complaintModel.js'
 import { AuditLog } from '../models/auditLogModel.js'
+import { buildUrbanPulseEmail, sendEmail } from '../services/emailService.js'
 import { publicUser } from './authController.js'
 import { mobilePattern } from '../utils/validators.js'
 

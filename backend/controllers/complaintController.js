@@ -2,6 +2,7 @@ import { Complaint } from '../models/complaintModel.js';
 import { User } from '../models/userModel.js';
 import { Notification } from '../models/notificationModel.js';
 import { createUserNotification, broadcastRoleNotification } from '../services/notificationService.js';
+import { buildUrbanPulseEmail, sendEmail } from '../services/emailService.js';
 
 export const createComplaint = async (req, res, next) => {
   try {
@@ -48,6 +49,28 @@ export const createComplaint = async (req, res, next) => {
     }
 
     res.status(201).json({ success: true, complaint });
+
+    // Non-blocking email notifications
+    if (req.user?.email) {
+      sendEmail({
+        to: req.user.email,
+        subject: `[UrbanPulse AI] Complaint Registered: ${complaint.complaint_id}`,
+        html: buildUrbanPulseEmail({
+          title: 'Civic Complaint Registered',
+          referenceId: complaint.complaint_id,
+          status: complaint.status,
+          greeting: `Dear ${req.user.full_name || 'Citizen'},`,
+          message: `Your civic complaint "<strong>${complaint.title}</strong>" has been registered and routed to City Operations.`,
+          details: [
+            { label: 'Category', value: complaint.category },
+            { label: 'Priority', value: complaint.priority },
+            { label: 'Location', value: `${complaint.location}, ${complaint.zone}` }
+          ],
+          ctaText: 'Track My Complaint',
+          ctaUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/citizen/complaints`
+        })
+      }).catch(() => {});
+    }
   } catch (error) {
     next(error);
   }
