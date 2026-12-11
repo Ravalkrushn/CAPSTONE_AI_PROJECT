@@ -2,9 +2,28 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, AlertTriangle, MessageSquareWarning, ChevronRight, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LineChart, Line, XAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Circle, CircleMarker, Popup, useMap } from 'react-leaflet';
 import CurrentLocationMarker from '../../components/map/CurrentLocationMarker.jsx';
 import predictionService from '../../services/predictionService';
+
+function getRiskColor(risk) {
+  const r = (risk || '').toLowerCase();
+  if (r === 'critical') return '#991b1b';
+  if (r === 'high') return '#ef4444';
+  if (r === 'medium' || r === 'moderate') return '#f59e0b';
+  return '#3b82f6';
+}
+
+function MapFlyTo({ zone, index }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!zone) return;
+    const lat = zone.coordinates?.coordinates?.[1] || (23.0225 + (index % 2 === 0 ? 0.02 * index : -0.02 * index));
+    const lng = zone.coordinates?.coordinates?.[0] || (72.5714 + (index % 2 === 0 ? -0.015 * index : 0.015 * index));
+    map.flyTo([lat, lng], 13, { duration: 1.0 });
+  }, [zone, index, map]);
+  return null;
+}
 
 export default function RiskMap() {
   const [zones, setZones] = useState([]);
@@ -152,25 +171,51 @@ export default function RiskMap() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <CurrentLocationMarker />
+            <MapFlyTo zone={selectedZone} index={Math.max(0, zones.findIndex(z => z.zone_id === selectedZone?.zone_id))} />
             {filteredZones.map((z, idx) => {
               const lat = z.coordinates?.coordinates?.[1] || (23.0225 + (idx % 2 === 0 ? 0.02 * idx : -0.02 * idx));
               const lng = z.coordinates?.coordinates?.[0] || (72.5714 + (idx % 2 === 0 ? -0.015 * idx : 0.015 * idx));
+              const color = getRiskColor(z.current_risk);
+              const isSelected = selectedZone?.zone_id === z.zone_id;
+              const haloRadius = 900 + (z.score * 14);
               return (
-                <Marker 
-                  key={z.zone_id} 
-                  position={[lat, lng]}
-                  eventHandlers={{
-                    click: () => setSelectedZone(z)
-                  }}
-                >
-                  <Popup>
-                    <div style={{ padding: '4px' }}>
-                      <h4 style={{ margin: '0 0 4px', fontWeight: 600 }}>{z.name}</h4>
-                      <p style={{ margin: 0, fontSize: '12px' }}>Risk: <b>{z.current_risk}</b> (Score: {z.score})</p>
-                      <p style={{ margin: 0, fontSize: '12px' }}>Elevation: {z.elevation_m}m</p>
-                    </div>
-                  </Popup>
-                </Marker>
+                <React.Fragment key={z.zone_id}>
+                  <Circle
+                    center={[lat, lng]}
+                    radius={haloRadius}
+                    pathOptions={{
+                      color,
+                      fillColor: color,
+                      fillOpacity: isSelected ? 0.25 : 0.12,
+                      weight: isSelected ? 2 : 1,
+                      dashArray: isSelected ? undefined : '4 4'
+                    }}
+                  />
+                  <CircleMarker
+                    center={[lat, lng]}
+                    radius={isSelected ? 14 : 10}
+                    pathOptions={{ color: '#ffffff', fillColor: color, fillOpacity: 0.9, weight: 2 }}
+                    eventHandlers={{
+                      click: () => setSelectedZone(z)
+                    }}
+                  >
+                    <Popup>
+                      <div style={{ padding: '6px', minWidth: '180px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <strong style={{ fontSize: '13px' }}>{z.name}</strong>
+                          <span style={{ background: color, color: '#fff', padding: '2px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 700 }}>
+                            {z.current_risk}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '12px', lineHeight: 1.5 }}>
+                          <div>Risk Score: <b>{z.score} / 100</b></div>
+                          <div>Elevation: <b>{z.elevation_m}m</b></div>
+                          <div>Drainage Capacity: <b>{100 - z.score}%</b></div>
+                        </div>
+                      </div>
+                    </Popup>
+                  </CircleMarker>
+                </React.Fragment>
               );
             })}
           </MapContainer>
@@ -233,7 +278,7 @@ export default function RiskMap() {
                      style={{ padding: '0.2rem 0.5rem', fontSize: '0.7rem', borderColor: selectedZone.zone_id === z.zone_id ? 'var(--accent-primary)' : 'var(--border-color)' }}
                      onClick={() => setSelectedZone(z)}
                    >
-                     {z.code}
+                     {z.name}
                    </button>
                  ))}
                </div>

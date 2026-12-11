@@ -160,3 +160,14 @@ All previously pending backend and ML modules are now **100% live and connected*
    - **Department Officer:** Sees all assigned department complaints (e.g., *Water Supply and Drainage*) in `/department-officer/complaints`.
    - **User Management:** `AddUser` (`/admin/users/add`) supports `name` / `full_name` and displays exact validation errors.
    - **Data Analyst:** `AnalystDashboard` Inference History table renders `prediction_id`, `created_at`, `zone_name`, `source`, and `input_features`.
+
+6. **Branded Email Notification System (`backend/services/emailService.js`):**
+   - Integrated `nodemailer` SMTP delivery with branded **UrbanPulse AI** HTML email templates (logo badge, dark-navy gradient header, Reference/Complaint ID, status badge, details table, CTA button, and footer).
+   - **5 Live Email Triggers:**
+     - **Complaint Submitted (`Pending`):** Confirmation email sent to the Citizen.
+     - **Complaint Assigned:** Assignment email sent to the assigned Department Officer.
+     - **Status Updated (`In Progress` / `Resolved` / `Closed`):** Real-time status & officer note email sent to the Citizen.
+     - **Public Alert Broadcast (`is_public: true`):** Emergency alert email sent to all active Citizens.
+     - **New User Created (`/admin/users/add`):** Welcome onboarding email sent to the new user.
+7. **Responsive UI & Navbar Polish (`src/styles/responsive.css`):**
+   - Fixed `.admin-navbar` and `.navbar-left` horizontal alignment, responsive tablet/mobile grid stacking, horizontal table scrolling, and mobile drawer sizing.

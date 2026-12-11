@@ -350,3 +350,18 @@ flowchart TD
 ## 6. Testing & Build Verification
 - **Automated Tests (`npm test`):** **125/125 passing** across **41 suites** (0 failures).
 - **Production Build (`npm run build`):** Passed cleanly with Rollup vendor chunking (`react-vendor`, `charts-vendor`, `map-vendor`).
+
+---
+
+## 7. Branded Email Notification System & UI Polish (Latest Additions)
+- **Email Service (`backend/services/emailService.js` via `nodemailer`):**
+  - Branded **UrbanPulse AI** HTML template (`buildUrbanPulseEmail`) with logo badge, gradient header, Complaint/Reference ID, color-coded status badge, details table, CTA button, and footer.
+  - **5 Automated Email Triggers:**
+    1. Complaint Registration (`createComplaint`) $\rightarrow$ Citizen confirmation
+    2. Complaint Assignment (`assignComplaint`) $\rightarrow$ Assigned Department Officer
+    3. Status Resolution (`updateComplaintStatus`) $\rightarrow$ Citizen update with resolution note
+    4. Public Alert Broadcast (`createAlert`) $\rightarrow$ All active Citizens
+    5. User Onboarding (`createAdminUser`) $\rightarrow$ New user welcome email
+- **Responsive UI Polish (`src/styles/responsive.css`):**
+  - Inline `.navbar-left` alignment, responsive `.dashboard-grid` breakpoints, `.table-container` horizontal scroll, and mobile `.drawer` sizing.
+- **Updated Test Count:** `127` automated tests across `42` suites (`backend/tests/emailService.test.js` added).
