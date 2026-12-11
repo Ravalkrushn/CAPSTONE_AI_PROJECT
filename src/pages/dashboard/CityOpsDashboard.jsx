@@ -22,9 +22,17 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer
 } from 'recharts';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Circle, CircleMarker, Popup } from 'react-leaflet';
 import CurrentLocationMarker from '../../components/map/CurrentLocationMarker.jsx';
 import predictionService from '../../services/predictionService';
+
+function getRiskColor(risk) {
+  const r = (risk || '').toLowerCase();
+  if (r === 'critical') return '#991b1b';
+  if (r === 'high') return '#ef4444';
+  if (r === 'medium' || r === 'moderate') return '#f59e0b';
+  return '#3b82f6';
+}
 
 export default function CityOpsDashboard() {
   const [stats, setStats] = useState(null);
@@ -218,16 +226,30 @@ export default function CityOpsDashboard() {
                 {zones.map((zone, idx) => {
                   const lat = zone.coordinates?.coordinates?.[1] || (23.0225 + (idx % 2 === 0 ? 0.02 * idx : -0.02 * idx));
                   const lng = zone.coordinates?.coordinates?.[0] || (72.5714 + (idx % 2 === 0 ? -0.015 * idx : 0.015 * idx));
+                  const color = getRiskColor(zone.current_risk);
+                  const drain = zone.drainage_capacity_score ?? zone.drainage_index ?? 0.6;
+                  const score = Math.round((1 - drain) * 100);
                   return (
-                    <Marker key={zone.zone_id || idx} position={[lat, lng]}>
-                      <Popup>
-                        <div style={{ padding: '4px' }}>
-                          <h4 style={{ margin: '0 0 4px', fontWeight: 600 }}>{zone.name}</h4>
-                          <p style={{ margin: 0, fontSize: '12px' }}>Risk: <b>{zone.current_risk || 'Medium'}</b></p>
-                          <p style={{ margin: 0, fontSize: '12px' }}>Elevation: {zone.elevation_avg_m || zone.elevation_m || 50}m</p>
-                        </div>
-                      </Popup>
-                    </Marker>
+                    <React.Fragment key={zone.zone_id || idx}>
+                      <Circle
+                        center={[lat, lng]}
+                        radius={900 + (score * 14)}
+                        pathOptions={{ color, fillColor: color, fillOpacity: 0.18, weight: 1.5 }}
+                      />
+                      <CircleMarker
+                        center={[lat, lng]}
+                        radius={8}
+                        pathOptions={{ color: '#ffffff', fillColor: color, fillOpacity: 0.9, weight: 2 }}
+                      >
+                        <Popup>
+                          <div style={{ padding: '4px', minWidth: '150px' }}>
+                            <h4 style={{ margin: '0 0 4px', fontWeight: 600 }}>{zone.name}</h4>
+                            <p style={{ margin: 0, fontSize: '12px' }}>Risk: <b style={{ color }}>{zone.current_risk || 'Medium'}</b> ({score}/100)</p>
+                            <p style={{ margin: 0, fontSize: '12px' }}>Elevation: {zone.elevation_avg_m || zone.elevation_m || 50}m</p>
+                          </div>
+                        </Popup>
+                      </CircleMarker>
+                    </React.Fragment>
                   );
                 })}
               </MapContainer>
